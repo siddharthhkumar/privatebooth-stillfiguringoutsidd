@@ -1,0 +1,180 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500;1,600&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Ground */
+  --bg:        #faf8f4;
+  --surface:   #f3f0eb;
+  --surface-2: #ece8e2;
+  --border:    #ddd8d0;
+  --border-2:  #cec8bf;
+
+  /* Text */
+  --text-1: #1c1916;
+  --text-2: #6b6058;
+  --text-3: #a09488;
+
+  /* Gradient palette */
+  --g1: #c0604a;   /* terracotta */
+  --g2: #9060b8;   /* lavender   */
+  --g3: #3a8a64;   /* sage       */
+  --g4: #c09040;   /* amber      */
+  --gradient: linear-gradient(110deg, var(--g1) 0%, var(--g2) 40%, var(--g3) 80%, var(--g4) 100%);
+  --gradient-soft: linear-gradient(110deg, rgba(192,96,74,0.15) 0%, rgba(144,96,184,0.12) 40%, rgba(58,138,100,0.12) 80%);
+
+  /* Legacy accent (used via var where needed) */
+  --accent: #8a6f5a;
+  --sage:   #6b8a70;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  background-color: var(--bg);
+  color: var(--text-1);
+  font-family: 'DM Sans', system-ui, sans-serif;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  /* Prevent mobile bounce on iOS */
+  overscroll-behavior: none;
+}
+
+::selection { background: var(--g1); color: white; }
+
+/* ── Grain ─────────────────────────────────── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.022;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+}
+
+/* ── Scrollbar ─────────────────────────────── */
+::-webkit-scrollbar { width: 3px; height: 3px; }
+::-webkit-scrollbar-track { background: var(--surface); }
+::-webkit-scrollbar-thumb { background: var(--border-2); border-radius: 2px; }
+
+/* ── Typography helpers ─────────────────────── */
+.serif { font-family: 'Cormorant Garamond', Georgia, serif; }
+
+.step-label {
+  font-size: 10px;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 400;
+}
+
+.screen-heading {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  color: var(--text-1);
+  font-weight: 400;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.subtext {
+  font-size: 14px;
+  color: var(--text-2);
+  text-align: center;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+/* ── Gradient text ───────────────────────────── */
+.gradient-text {
+  background: var(--gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ── Ghost button ───────────────────────────── */
+.ghost-btn {
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--text-2);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  outline: none;
+  position: relative;
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 500;
+}
+.ghost-btn::after {
+  content: '';
+  position: absolute;
+  bottom: -2px; left: 0;
+  width: 0; height: 1px;
+  background: var(--gradient);
+  transition: width 0.4s cubic-bezier(0.22,1,0.36,1);
+}
+.ghost-btn:hover::after { width: 100%; }
+
+/* ── Accent (gradient) button ─────────────────── */
+.accent-btn {
+  font-size: 10px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 600;
+  background: var(--gradient);
+  color: white;
+  border: none;
+  cursor: pointer;
+  outline: none;
+  border-radius: 99px;
+  padding: 14px 36px;
+  transition: opacity 0.3s, transform 0.2s, box-shadow 0.3s;
+  box-shadow: 0 3px 16px rgba(144,96,184,0.22);
+}
+.accent-btn:hover {
+  opacity: 0.88;
+  box-shadow: 0 5px 24px rgba(144,96,184,0.32);
+}
+.accent-btn:active { transform: scale(0.98); }
+.accent-btn:disabled { opacity: 0.3; cursor: default; box-shadow: none; }
+
+/* ── Gradient border utility ─────────────────── */
+.gradient-border {
+  border: 1.5px solid transparent;
+  background-clip: padding-box;
+  position: relative;
+}
+.gradient-border::before {
+  content: '';
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  background: var(--gradient);
+  z-index: -1;
+}
+
+/* ── Spin animation ─────────────────────────── */
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { animation: spin 1s linear infinite; }
+
+/* ── Mobile full-height fix ─────────────────── */
+.full-h {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* ── Safe area for notched phones ────────────── */
+.safe-bottom {
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+}
