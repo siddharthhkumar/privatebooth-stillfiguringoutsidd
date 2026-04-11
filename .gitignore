@@ -1,1 +1,5 @@
 node_modules
+.next
+build_output.log
+build_output.txt
+tsconfig.tsbuildinfo

@@ -2,7 +2,6 @@
 import { useState, useCallback } from "react";
 import dynamic from "next/dynamic";
 import StepTransition from "@/components/StepTransition";
-import LandingScreen from "@/components/LandingScreen";
 import ModeSelect, { type BoothMode } from "@/components/ModeSelect";
 import StyleSelection from "@/components/StyleSelection";
 import ResultScreen from "@/components/ResultScreen";
@@ -11,6 +10,7 @@ import type { FilterStyle } from "@/lib/filters";
 
 const PhotostripRecorder = dynamic(() => import("@/components/PhotostripRecorder"), { ssr: false });
 const UploadStripBuilder = dynamic(() => import("@/components/UploadStripBuilder"), { ssr: false });
+const LandingScreen = dynamic(() => import("@/components/LandingScreen"), { ssr: false });
 
 /**
  * Simplified 2-mode flow:

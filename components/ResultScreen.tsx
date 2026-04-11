@@ -8,11 +8,31 @@ export default function ResultScreen({
   imageSrc: string;
   onReset: () => void;
 }) {
-  const handleDownload = () => {
-    const a = document.createElement("a");
-    a.href = imageSrc;
-    a.download = `booth-${Date.now()}.png`;
-    a.click();
+  const handleDownload = async () => {
+    try {
+      const res = await fetch(imageSrc);
+      const blob = await res.blob();
+      const filename = `booth-${Date.now()}.png`;
+      if (navigator.share) {
+        try {
+          const file = new File([blob], filename, { type: "image/png" });
+          await navigator.share({ files: [file], title: "My Photostrip" });
+          return; // Shared natively
+        } catch (e) {
+          // Fallback if sharing is aborted or unsupported
+        }
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error("Download failed:", err);
+    }
   };
 
   return (

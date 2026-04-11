@@ -14,37 +14,29 @@ export function applyFilter(
   const data = imageData.data;
 
   if (style === "classic") {
-    // Greyscale + contrast boost
+    // High-contrast B&W
     for (let i = 0; i < data.length; i += 4) {
       const avg = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-      // contrast: (val - 128) * factor + 128
-      const contrasted = (avg - 128) * 1.3 + 128;
+      const contrasted = (avg - 128) * 1.5 + 128 + 15; // brighter and more contrast
       const clamped = Math.max(0, Math.min(255, contrasted));
-      data[i] = clamped;
-      data[i + 1] = clamped;
-      data[i + 2] = clamped;
+      data[i] = clamped; data[i + 1] = clamped; data[i + 2] = clamped;
     }
   } else if (style === "cinematic") {
-    // Warm sepia-tint + mild contrast
+    // Warm sepia-tint + mild contrast + brighter
     for (let i = 0; i < data.length; i += 4) {
-      const r = data[i];
-      const g = data[i + 1];
-      const b = data[i + 2];
-      data[i] = Math.min(255, r * 0.85 + g * 0.12 + b * 0.03 + 20);
-      data[i + 1] = Math.min(255, r * 0.05 + g * 0.84 + b * 0.11 + 5);
-      data[i + 2] = Math.min(255, r * 0.02 + g * 0.08 + b * 0.75);
+      const r = data[i]; const g = data[i + 1]; const b = data[i + 2];
+      data[i] = Math.min(255, r * 0.95 + g * 0.1 + b * 0.05 + 15);
+      data[i + 1] = Math.min(255, r * 0.05 + g * 0.85 + b * 0.1 + 10);
+      data[i + 2] = Math.min(255, r * 0.02 + g * 0.08 + b * 0.8 + 5);
     }
   } else if (style === "minimal") {
-    // Soft desaturate + brightness lift
+    // Soft desaturate + brightness lift + warmer tone
     for (let i = 0; i < data.length; i += 4) {
-      const r = data[i];
-      const g = data[i + 1];
-      const b = data[i + 2];
+      const r = data[i]; const g = data[i + 1]; const b = data[i + 2];
       const avg = 0.299 * r + 0.587 * g + 0.114 * b;
-      // Blend 60% desaturated with original, then lift
-      const blendR = r * 0.4 + avg * 0.6 + 15;
-      const blendG = g * 0.4 + avg * 0.6 + 15;
-      const blendB = b * 0.4 + avg * 0.6 + 15;
+      const blendR = r * 0.7 + avg * 0.3 + 20;
+      const blendG = g * 0.7 + avg * 0.3 + 20;
+      const blendB = b * 0.6 + avg * 0.4 + 10;
       data[i] = Math.min(255, blendR);
       data[i + 1] = Math.min(255, blendG);
       data[i + 2] = Math.min(255, blendB);
@@ -52,6 +44,21 @@ export function applyFilter(
   }
 
   ctx.putImageData(imageData, 0, 0);
+
+  // Soft skin pass: bloom overlay
+  if (style !== "classic") {
+    const offCanvas = document.createElement("canvas");
+    offCanvas.width = canvas.width;
+    offCanvas.height = canvas.height;
+    const offCtx = offCanvas.getContext("2d")!;
+    offCtx.putImageData(imageData, 0, 0);
+
+    ctx.globalAlpha = 0.25; // 25% bloom overlay
+    ctx.filter = "blur(4px)";
+    ctx.drawImage(offCanvas, 0, 0);
+
+  }
+
   return canvas.toDataURL("image/png");
 }
 
@@ -131,7 +138,7 @@ export async function buildStripWithFilter(
 
   // ── 2. Polaroid card dimensions ───────────────────────────
   const PAD_SIDE = 14;          // left/right/top padding inside card
-  const FOOT_H   = 56;          // bottom polaroid footer height
+  const FOOT_H   = 36;          // bottom polaroid footer height (reduced)
   const PHOTO_W  = 280;         // photo display width (square crop)
   const PHOTO_H  = 280;         // photo display height (square)
   const CARD_W   = PHOTO_W + PAD_SIDE * 2;                 // 308
@@ -165,20 +172,6 @@ export async function buildStripWithFilter(
   ctx.fillRect(0, 0, stripW, stripH);
 
   // ── 5. Draw each polaroid card ────────────────────────────
-  const dateStr = new Date().toLocaleDateString("en-IN", {
-    day: "2-digit", month: "short", year: "numeric"
-  });
-
-  const PHRASES = [
-    "you were here \u266a",
-    "forever in a frame",
-    "real \u0026 remembered",
-    "this moment chose you",
-    "hold onto this one \u2665",
-    "some things last",
-  ];
-  // Pick a phrase consistently per strip
-  const phrase = PHRASES[Math.floor(n * 1.618) % PHRASES.length];
 
   for (let i = 0; i < n; i++) {
     const cardX = STRIP_PAD;
@@ -227,13 +220,7 @@ export async function buildStripWithFilter(
         ctx.lineWidth = 0.5;
         ctx.strokeRect(photoX, photoY, PHOTO_W, PHOTO_H);
 
-        // ── Footer: cute uplifting phrase ───────────────
-        const footCenterX = cardX + CARD_W / 2;
-        const footY       = cardY + PAD_SIDE + PHOTO_H + FOOT_H / 2 - 2;
-        ctx.font = "italic 300 11px Georgia, serif";
-        ctx.fillStyle = "rgba(160,140,120,0.85)";
-        ctx.textAlign = "center";
-        ctx.fillText(phrase, footCenterX, footY);
+
 
         res();
       };

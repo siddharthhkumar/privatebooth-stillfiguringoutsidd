@@ -1,6 +1,9 @@
 "use client";
 import { motion, AnimatePresence } from "framer-motion";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, Suspense } from "react";
+import { Canvas, useFrame } from "@react-three/fiber";
+import { Environment, Float, MeshDistortMaterial, Text } from "@react-three/drei";
+import * as THREE from "three";
 
 const TICKERS = [
   "your body is not a before photo",
@@ -8,31 +11,79 @@ const TICKERS = [
   "you are allowed to take up space",
   "no version of you needs fixing",
   "this moment is already enough",
+  "all bodies are beautiful",
 ];
 
-/* Floating soft blobs */
-const BLOBS = [
-  { w: 560, h: 460, x: "-18%", y: "-22%", color: "rgba(255,185,155,0.82)", delay: 0 },
-  { w: 440, h: 540, x: "58%",  y: "-12%", color: "rgba(170,210,178,0.75)", delay: 2 },
-  { w: 500, h: 400, x: "2%",   y: "52%",  color: "rgba(195,178,230,0.72)", delay: 1 },
-  { w: 400, h: 460, x: "62%",  y: "48%",  color: "rgba(255,195,175,0.72)", delay: 3 },
-  { w: 300, h: 320, x: "38%",  y: "22%",  color: "rgba(250,220,180,0.60)", delay: 1.5 },
-];
+function MinimalFlower({ color = "#ffffff", centerColor = "#ffcc66", size = 1, ...props }: any) {
+  const petals = 6;
+  return (
+    <group scale={size} {...props}>
+      {/* Center */}
+      <mesh position={[0, 0, 0.1]} scale={[1, 1, 0.3]}>
+        <sphereGeometry args={[0.35, 32, 32]} />
+        <meshStandardMaterial color={centerColor} roughness={0.6} />
+      </mesh>
+      {/* Petals */}
+      {Array.from({ length: petals }).map((_, i) => {
+        const angle = (i / petals) * Math.PI * 2;
+        const radius = 0.5;
+        const x = Math.cos(angle) * radius;
+        const y = Math.sin(angle) * radius;
+        return (
+          <mesh key={i} position={[x, y, 0]} rotation={[0, 0, angle + Math.PI / 2]} scale={[1.4, 1, 0.4]}>
+            <sphereGeometry args={[0.3, 32, 32]} />
+            <meshStandardMaterial color={color} roughness={0.3} metalness={0.1} />
+          </mesh>
+        );
+      })}
+    </group>
+  );
+}
 
-/* Floating sparkle dots */
-const SPARKS = [
-  { x: "18%",  y: "22%", size: 5,  delay: 0   },
-  { x: "82%",  y: "18%", size: 4,  delay: 0.7 },
-  { x: "12%",  y: "70%", size: 6,  delay: 1.4 },
-  { x: "78%",  y: "72%", size: 4,  delay: 0.3 },
-  { x: "50%",  y: "10%", size: 5,  delay: 1.1 },
-  { x: "50%",  y: "88%", size: 3,  delay: 0.5 },
-];
+function InteractiveShapes() {
+  const group = useRef<THREE.Group>(null!);
+
+  useFrame((state) => {
+    if (group.current) {
+      group.current.rotation.x = THREE.MathUtils.lerp(group.current.rotation.x, (state.pointer.y * Math.PI) / 8, 0.05);
+      group.current.rotation.y = THREE.MathUtils.lerp(group.current.rotation.y, (state.pointer.x * Math.PI) / 8, 0.05);
+    }
+  });
+
+  return (
+    <group ref={group}>
+      {/* Cute minimal floating flowers */}
+      <Float speed={2} rotationIntensity={0.6} floatIntensity={1.5}>
+        <MinimalFlower position={[-1.8, 1.2, -2]} rotation={[0.2, 0.4, 0]} size={1.2} color="#ffffff" centerColor="#ffcd70" />
+      </Float>
+      
+      <Float speed={1.5} rotationIntensity={0.5} floatIntensity={2}>
+        <MinimalFlower position={[2.2, -0.2, -1.5]} rotation={[-0.2, -0.3, 0.5]} size={0.9} color="#fce4e4" centerColor="#ffb347" />
+      </Float>
+      
+      <Float speed={2.5} rotationIntensity={0.4} floatIntensity={1}>
+        <MinimalFlower position={[0.5, -2, -3]} rotation={[0.5, -0.1, -0.3]} size={1.4} color="#e5f0ea" centerColor="#ffcc66" />
+      </Float>
+      
+      {/* Wholesome floating text */}
+      <Float speed={1.5} floatIntensity={1} rotationIntensity={0.2}>
+        <Text
+          position={[0, 2.2, -1]}
+          fontSize={0.25}
+          color="#8a6f5a"
+          letterSpacing={0.15}
+          fontStyle="italic"
+        >
+          all bodies are beautiful
+        </Text>
+      </Float>
+    </group>
+  );
+}
 
 export default function LandingScreen({ onEnter }: { onEnter: () => void }) {
   const [idx, setIdx] = useState(0);
   const [hovered, setHovered] = useState(false);
-  const btnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const t = setInterval(() => setIdx((i) => (i + 1) % TICKERS.length), 3800);
@@ -44,45 +95,17 @@ export default function LandingScreen({ onEnter }: { onEnter: () => void }) {
       className="relative full-h safe-bottom flex flex-col items-center justify-center px-6 overflow-hidden"
       style={{ background: "radial-gradient(ellipse 80% 60% at 20% 20%, #fce8da 0%, #faf8f4 55%), radial-gradient(ellipse 70% 60% at 80% 80%, #dff0e0 0%, transparent 60%)" }}
     >
-      {/* ── Animated gradient blobs ────────────────────────── */}
-      {BLOBS.map((b, i) => (
-        <motion.div
-          key={i}
-          className="absolute rounded-full pointer-events-none"
-          style={{
-            width: b.w, height: b.h,
-            left: b.x, top: b.y,
-            background: b.color,
-            filter: "blur(80px)",
-          }}
-          animate={{
-            x: [0, 24, -16, 0],
-            y: [0, -20, 18, 0],
-            scale: [1, 1.06, 0.97, 1],
-          }}
-          transition={{
-            duration: 12 + i * 2,
-            delay: b.delay,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
-        />
-      ))}
-
-      {/* ── Floating sparkle dots ──────────────────────────── */}
-      {SPARKS.map((s, i) => (
-        <motion.div
-          key={i}
-          className="absolute rounded-full pointer-events-none"
-          style={{
-            width: s.size, height: s.size,
-            left: s.x, top: s.y,
-            background: "rgba(138,111,90,0.3)",
-          }}
-          animate={{ y: [0, -10, 0], opacity: [0.4, 1, 0.4] }}
-          transition={{ duration: 3.5, delay: s.delay, repeat: Infinity, ease: "easeInOut" }}
-        />
-      ))}
+      {/* 3D Canvas Background */}
+      <div className="absolute inset-0 z-0">
+        <Canvas camera={{ position: [0, 0, 8], fov: 45 }}>
+          <ambientLight intensity={1.5} />
+          <directionalLight position={[10, 10, 5]} intensity={2} />
+          <Environment preset="city" />
+          <Suspense fallback={null}>
+            <InteractiveShapes />
+          </Suspense>
+        </Canvas>
+      </div>
 
       {/* ── Wordmark ───────────────────────────────────────── */}
       <motion.p
@@ -97,7 +120,7 @@ export default function LandingScreen({ onEnter }: { onEnter: () => void }) {
 
       {/* ── Main content ───────────────────────────────────── */}
       <div
-        className="flex flex-col items-center gap-6 max-w-[460px] text-center"
+        className="flex flex-col items-center gap-6 max-w-[460px] text-center pointer-events-none"
         style={{ zIndex: 10, position: "relative" }}
       >
         {/* Tag pill */}
@@ -107,10 +130,10 @@ export default function LandingScreen({ onEnter }: { onEnter: () => void }) {
           transition={{ duration: 0.7, delay: 0.5 }}
           className="inline-flex items-center gap-2 px-4 py-1.5"
           style={{
-            background: "rgba(255,255,255,0.7)",
-            border: "1px solid rgba(138,111,90,0.2)",
+            background: "rgba(255,255,255,0.4)",
+            border: "1px solid rgba(138,111,90,0.15)",
             borderRadius: 99,
-            backdropFilter: "blur(12px)",
+            backdropFilter: "blur(16px)",
             fontSize: 10,
             letterSpacing: "0.22em",
             color: "var(--accent)",
@@ -166,7 +189,6 @@ export default function LandingScreen({ onEnter }: { onEnter: () => void }) {
 
         {/* CTA */}
         <motion.button
-          ref={btnRef}
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 1.6, ease: [0.22, 1, 0.36, 1] }}
@@ -175,7 +197,7 @@ export default function LandingScreen({ onEnter }: { onEnter: () => void }) {
           onMouseLeave={() => setHovered(false)}
           id="enter-booth-btn"
           whileTap={{ scale: 0.97 }}
-          className="cursor-pointer border-none outline-none mt-3"
+          className="cursor-pointer border-none outline-none mt-3 pointer-events-auto"
           style={{
             padding: "15px 44px",
             borderRadius: 99,
